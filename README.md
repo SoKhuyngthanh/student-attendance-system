@@ -1,53 +1,108 @@
-# UniAttend — Hệ thống Điểm danh Sinh viên Đa Trường
+# Hệ thống Điểm danh Sinh viên
 
-Ứng dụng web hoàn chỉnh xây dựng theo đặc tả nghiệp vụ & biểu đồ lớp 21 lớp:
-- **Frontend**: HTML5, CSS3 (SaaS Design System), Vanilla JS, tích hợp **Leaflet OpenStreetMap** (bản đồ số chọn tâm điểm) và **html5-qrcode** (quét QR bằng Camera trực tiếp).
-- **Backend**: Java 17+, Spring Boot 3.2, Spring Security + JWT, Spring Data JPA, ZXing QR, Apache POI Excel.
-- **Database**: MySQL 8.0 / 9.x (`database/schema.sql`) + chế độ dự phòng H2 File DB (`start-h2.bat`).
+Đồ án xây dựng hệ thống quản lý điểm danh sinh viên trên nền tảng web, hỗ trợ mô hình vận hành đa trường đại học với không gian dữ liệu độc lập cho từng trường. Hệ thống kết hợp mã QR động (Dynamic QR Code), mã PIN làm mới theo chu kỳ, đối chiếu tọa độ GPS, dải địa chỉ IP công cộng của trường và định danh thiết bị (Device Fingerprint) nhằm hạn chế tình trạng điểm danh hộ.
 
----
+## Công nghệ sử dụng
 
-## 1. Khởi chạy trên máy tính (MySQL)
+- **Backend**: Java 17, Spring Boot 3.2 (Spring Web, Spring Data JPA, Spring Security, Validation, JavaMail)
+- **Xác thực**: JSON Web Token (`jjwt` 0.12.3), mã hóa mật khẩu `BCrypt`
+- **Cơ sở dữ liệu**: MySQL 8.0+
+- **Xử lý mã QR & Báo cáo**: Google ZXing 3.5.2, Apache POI 5.2.5 (`.xlsx`)
+- **Frontend**: HTML5, CSS3, JavaScript thuần, Leaflet (bản đồ số OpenStreetMap), `html5-qrcode` (quét mã qua camera trình duyệt)
+- **Quản lý gói & Build**: Apache Maven
 
-1. Kiểm tra thông tin kết nối MySQL trong `backend/src/main/resources/application.properties` (ứng dụng đã bật sẵn `createDatabaseIfNotExist=true` và `ddl-auto=update`, tự tạo DB `attendance_system`, 17 bảng và 3 trường `UED`, `DTU`, `NEU` ngay lần chạy đầu tiên; hoặc bạn có thể chạy trước `database/schema.sql`).
-2. Chạy `start.bat` (hoặc `cd backend && mvn spring-boot:run`).
-3. Mở trình duyệt tại: `http://localhost:8080`.
-   *(Nếu mang đi bảo vệ ở máy không cài MySQL, chạy `start-h2.bat` để dùng cơ sở dữ liệu file nhúng).*
+## Các phân hệ chức năng
 
-### Tài khoản mặc định có sẵn
-| Vai trò | Trường | Tài khoản | Mật khẩu / Kích hoạt |
-|---|---|---|---|
-| **QT Hệ thống** | *(Toàn hệ thống)* | `sysadmin` | `admin123` |
-| **Admin trường UED** | `UED` | `admin` | **`admin123`** *(đã kích hoạt sẵn để demo ngay)* |
-| **Admin trường DTU** | `DTU` | `admin` | Kích hoạt lần đầu với token: `activate-dtu` |
-| **Admin trường NEU** | `NEU` | `admin` | Kích hoạt lần đầu với token: `activate-neu` |
-| **Sinh viên** *(sau khi Admin cấp)* | Theo trường | `MSSV` | Mặc định `123456` |
+### 1. Quản trị hệ thống
+- Khởi tạo không gian dữ liệu cho trường mới và sinh liên kết kích hoạt một lần (hiệu lực 24 giờ) cho tài khoản quản trị trường.
+- Cấp lại liên kết kích hoạt khi quản trị viên của trường mất quyền truy cập.
+- Đổi mật khẩu cá nhân (không can thiệp vào dữ liệu lớp học và điểm danh của các trường).
 
----
+### 2. Quản trị viên trường
+- Kích hoạt tài khoản lần đầu qua liên kết một lần, khôi phục và đổi mật khẩu.
+- Cấu hình tham số định vị và vận hành theo hạ tầng thực tế của trường (bán kính hợp lệ, ngưỡng sai số GPS, biên điều chỉnh cho giảng viên, ngưỡng lệch tối đa, ngưỡng phân tán MAD, thời lượng phiên, chu kỳ làm mới mã, thời hạn đối soát).
+- Quản lý danh sách dải địa chỉ IP công cộng của mạng nhà trường.
+- Cấp tài khoản sinh viên hàng loạt từ file Excel định danh (MSSV, họ tên, email trường).
+- Tra cứu, khóa/mở khóa và cấp lại mật khẩu cho tài khoản thuộc trường.
 
-## 2. Hướng dẫn Demo thực tế với Điện thoại & `ngrok`
+### 3. Giảng viên
+- Đăng ký tài khoản toàn hệ thống qua email và mã OTP, đăng nhập, khôi phục mật khẩu.
+- Tạo lớp học phần theo trường, trích xuất danh sách MSSV hợp lệ (Whitelist) từ file Excel và sinh mã QR tĩnh vào lớp.
+- Mở phiên điểm danh, chốt tâm điểm phòng học bằng bản đồ số hoặc quét QR từ điện thoại cá nhân để lấy tọa độ GPS thực tế; điều chỉnh bán kính và ngưỡng sai số trong biên cho phép.
+- Trình chiếu mã Dynamic QR và mã PIN 6 chữ số tự động làm mới định kỳ; theo dõi danh sách sinh viên quét mã theo thời gian thực.
+- Đóng phiên điểm danh, tự động phân tích tương quan cụm tọa độ bằng trung vị và độ lệch tuyệt đối trung vị (MAD) cho các bản ghi chờ đối chiếu.
+- Duyệt các bản ghi nghi vấn, điểm danh thủ công cho sinh viên chưa có bản ghi, chốt kết quả buổi học và chỉnh sửa kết quả sau khi chốt (có lưu vết người sửa và thời gian).
+- Xuất báo cáo chuyên cần định dạng Excel (`.xlsx`) theo cấu hình mẫu của nhà trường.
 
-1. **Bước 1 — Chạy Backend**: Chạy `start.bat` để ứng dụng mở ở cổng `8080`.
-2. **Bước 2 — Mở đường hầm HTTPS bằng ngrok**:
-   ```powershell
-   ngrok http 8080
+### 4. Sinh viên
+- Đăng nhập theo trường bằng MSSV, đổi mật khẩu và khôi phục mật khẩu qua email trường.
+- Quét mã QR tĩnh để ghi danh vào lớp học phần và xem lịch sử chuyên cần.
+- Điểm danh bằng cách quét mã Dynamic QR qua camera hoặc nhập mã PIN 6 chữ số; tự động liên kết thiết bị gốc ở lần điểm danh đầu tiên và nhận kết quả đối chiếu tức thì.
+
+## Cấu trúc thư mục
+
+```text
+student-attendance-system/
+├── database/
+│   └── schema.sql                 # Kịch bản khởi tạo CSDL MySQL và dữ liệu mẫu ban đầu
+├── backend/
+│   ├── pom.xml                    # Cấu hình Maven và các thư viện phụ thuộc
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/attendance/
+│       │   │   ├── config/        # Cấu hình Web MVC, khởi tạo dữ liệu, xử lý ngoại lệ
+│       │   │   ├── controller/    # Các REST API Controller
+│       │   │   ├── dto/           # Các lớp truyền tải dữ liệu (Request/Response)
+│       │   │   ├── entity/        # Các thực thể JPA ánh xạ bảng CSDL
+│       │   │   ├── enums/         # Các kiểu liệt kê trạng thái và vai trò
+│       │   │   ├── repository/    # Các giao diện truy vấn Spring Data JPA
+│       │   │   ├── security/      # Cấu hình Spring Security và bộ lọc JWT
+│       │   │   └── service/       # Xử lý nghiệp vụ điểm danh, đối soát và xuất báo cáo
+│       │   └── resources/
+│       │       ├── static/        # Giao diện HTML, CSS, JS và thư viện tĩnh
+│       │       └── application.properties
+│       └── test/                  # Kiểm thử đơn vị và kiểm thử tích hợp luồng nghiệp vụ
+└── start.bat                      # Script khởi chạy nhanh trên Windows
+```
+
+## Cài đặt và chạy dự án
+
+### Yêu cầu môi trường
+- JDK 17 trở lên
+- Apache Maven 3.8+
+- MySQL Server 8.0+
+
+### Các bước thực hiện
+
+1. **Khởi tạo cơ sở dữ liệu**
+   - Mở MySQL Workbench hoặc dòng lệnh MySQL, chạy file `database/schema.sql` để tạo cơ sở dữ liệu `attendance_system` (hoặc để hệ thống tự khởi tạo bảng khi chạy lần đầu thông qua tham số `createDatabaseIfNotExist=true`).
+
+2. **Cấu hình kết nối**
+   - Kiểm tra thông tin `spring.datasource.username` và `spring.datasource.password` trong file `backend/src/main/resources/application.properties` (hoặc truyền qua biến môi trường `DB_USERNAME`, `DB_PASSWORD`).
+
+3. **Khởi chạy ứng dụng**
+   ```bash
+   cd backend
+   mvn spring-boot:run
    ```
-   Copy địa chỉ HTTPS mà ngrok cung cấp (ví dụ `https://abcd-1234.ngrok-free.app`).
-   > **Lưu ý**: Mở toàn bộ các tab demo (cả trên máy chiếu Giảng viên lẫn điện thoại Sinh viên) bằng chính địa chỉ `https://abcd-1234.ngrok-free.app` này để mọi mã QR sinh ra đều mang tên miền HTTPS của ngrok!
-3. **Bước 3 — Thiết lập nhanh bởi Admin trường (`UED`)**:
-   - Vào **Kích hoạt Admin trường** → nhập `activate-ued` → đặt mật khẩu → đăng nhập vai trò **Admin trường (`UED`)**.
-   - Ở mục **Tham số hệ thống**: bấm nút **"Áp dụng gợi ý Demo phòng kín"** → **Lưu cấu hình** (giúp tránh rớt GPS khi ở trong tòa nhà kín).
-   - Ở mục **Dải IP công cộng**: bấm **"+ Lấy IP mạng hiện tại của tôi"** → **Thêm dải IP** (ghi nhận IP Wi-Fi hội trường làm IP mạng trường).
-   - Ở mục **Cấp tài khoản SV**: bấm **Tải file mẫu** rồi tải lên (hoặc dán nhanh danh sách MSSV của các bạn cùng nhóm).
-4. **Bước 4 — Giảng viên mở lớp & chiếu QR/PIN**:
-   - Đăng ký tài khoản **Giảng viên** (mã OTP hiện trực tiếp trên hộp thông báo Demo) → Tạo lớp học phần tại trường `UED`.
-   - Vào lớp → bấm **Mở phiên điểm danh**:
-     - Cách 1: Chọn vị trí trên **Bản đồ số Leaflet** (hoặc bấm *Định vị vị trí hiện tại*).
-     - Cách 2: Chuyển sang tab **Quét QR bằng Điện thoại Giảng viên**, dùng điện thoại cá nhân quét mã QR trên màn hình để gửi tọa độ GPS thật về máy tính!
-   - Sau khi mở phiên, bấm **Phóng to máy chiếu** để hiển thị Dynamic QR + mã PIN 6 số tự động đổi mỗi 15 giây.
-5. **Bước 5 — Sinh viên điểm danh trên điện thoại**:
-   - Điện thoại mở link ngrok → đăng nhập bằng `MSSV` / `123456`.
-   - Chọn **Quét QR Camera** chĩa lên màn chiếu (hoặc quét thẳng bằng Camera mặc định của iPhone/Android, hoặc nhập **Mã PIN 6 số**).
-   - Muốn trình diễn các nhánh đặc biệt cho hội đồng (Đổi thiết bị mới, Lệch nhẹ chờ đối chiếu, Từ chối quyền vị trí, Vượt ngưỡng 500m), mở mục *"Tùy chọn mô phỏng kịch bản kiểm thử"* ngay dưới ô nhập mã.
-6. **Bước 6 — Đối soát & Xuất Excel**:
-   - Giảng viên bấm **Đóng phiên sớm** → hệ thống tự chạy phân tích cụm **Trung vị & MAD** → Giảng viên duyệt / điểm danh thủ công → **Chốt kết quả buổi học** → vào mục **Xuất báo cáo Excel** tải bảng tổng hợp `.xlsx`.
+   Sau khi khởi động thành công, truy cập ứng dụng tại địa chỉ: `http://localhost:8080`
+
+### Tài khoản khởi tạo sẵn phục vụ kiểm thử
+
+| Vai trò | Phạm vi | Tên đăng nhập | Mật khẩu / Ghi chú |
+|---|---|---|---|
+| Quản trị hệ thống | Toàn hệ thống | `sysadmin` | `admin123` |
+| Quản trị viên trường | `UED` | `admin` | `admin123` |
+| Quản trị viên trường | `DTU` | `admin` | Chưa kích hoạt (token: `activate-dtu`) |
+| Quản trị viên trường | `NEU` | `admin` | Chưa kích hoạt (token: `activate-neu`) |
+| Sinh viên | Theo trường | `MSSV` | `123456` (mặc định khi cấp mới) |
+
+## Kiểm thử trên thiết bị di động
+
+Trình duyệt trên điện thoại yêu cầu kết nối HTTPS để cấp quyền truy cập vị trí GPS và camera khi không truy cập qua `localhost`. Khi thử nghiệm với thiết bị di động thật, có thể mở đường hầm HTTPS tới cổng `8080` bằng `ngrok`:
+
+```bash
+ngrok http 8080
+```
+
+Sử dụng đường dẫn `https://...` do `ngrok` cung cấp để truy cập đồng thời trên máy tính giảng viên và điện thoại sinh viên.
