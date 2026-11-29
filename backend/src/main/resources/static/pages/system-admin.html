@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị Hệ thống — UniAttend</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="loading-overlay"></div>
+<div id="toast-container"></div>
+<div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand-mark">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12.5l10 5 10-5"/></svg>
+                </div>
+                <div class="brand-text"><strong>UniAttend</strong><span>System Console</span></div>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">Vận hành hệ thống</div>
+        <ul class="sidebar-nav">
+            <li>
+                <button class="active" data-tab="tab-overview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>Danh sách trường</span>
+                </button>
+            </li>
+            <li>
+                <button data-tab="tab-init">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Khởi tạo trường mới</span>
+                </button>
+            </li>
+            <li>
+                <button data-tab="tab-reissue">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    <span>Cấp lại tài khoản QT</span>
+                </button>
+            </li>
+            <li>
+                <button data-tab="tab-pass">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Đổi mật khẩu</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="avatar" id="u-avatar">QT</div>
+                <div class="user-card-info">
+                    <strong id="user-name">Quản trị hệ thống</strong>
+                    <span>Toàn hệ thống (Không truy cập điểm danh)</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block mt-3" style="background:rgba(255,255,255,0.05);color:#cbd5e1;border-color:rgba(255,255,255,0.12);" onclick="logout()">Đăng xuất</button>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="mobile-menu-btn" class="mobile-menu-btn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                </button>
+                <div class="page-heading">
+                    <h1>Quản trị Vận hành Toàn Hệ thống</h1>
+                    <p>Khởi tạo không gian dữ liệu trường đại học và quản lý liên kết kích hoạt Quản trị viên</p>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('tab-init')">+ Khởi tạo trường</button>
+        </header>
+
+        <div class="content-body">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Tổng số trường đại học</div>
+                        <div class="stat-value" id="st-total">0</div>
+                        <div class="stat-sub">Không gian dữ liệu độc lập</div>
+                    </div>
+                    <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Đã kích hoạt Quản trị</div>
+                        <div class="stat-value" id="st-active">0</div>
+                        <div class="stat-sub">Sẵn sàng vận hành</div>
+                    </div>
+                    <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Chờ kích hoạt lần đầu</div>
+                        <div class="stat-value" id="st-pending">0</div>
+                        <div class="stat-sub">Liên kết một lần 24 giờ</div>
+                    </div>
+                    <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                </div>
+            </div>
+
+            <!-- 1. Danh sách trường -->
+            <section id="tab-overview" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Danh mục các trường đã khởi tạo</div>
+                            <div class="card-subtitle">Quản trị hệ thống không truy cập vào dữ liệu lớp học hay điểm danh của từng trường</div>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="loadSchools()">Làm mới</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mã trường</th>
+                                    <th>Tên trường đại học</th>
+                                    <th>Email khôi phục Admin</th>
+                                    <th>Trạng thái Admin</th>
+                                    <th>Ngày khởi tạo</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schools-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Khởi tạo trường -->
+            <section id="tab-init" class="tab-panel hidden">
+                <div class="card" style="max-width:680px;">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Khởi tạo không gian trường đại học mới</div>
+                            <div class="card-subtitle">Tự động khởi tạo cấu hình mặc định và sinh liên kết kích hoạt một lần (24 giờ) cho Admin trường</div>
+                        </div>
+                    </div>
+                    <form id="init-school-form">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Mã trường viết tắt</label>
+                                <input type="text" id="maTruong" class="form-control" required placeholder="VD: BKDN,VKU">
+                            </div>
+                            <div class="form-group">
+                                <label>Email khôi phục của Cán bộ quản trị</label>
+                                <input type="email" id="emailKhoiPhuc" class="form-control" required placeholder="admin@school.edu.vn">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Tên đầy đủ của trường</label>
+                            <input type="text" id="tenTruong" class="form-control" required placeholder="Ví dụ: Trường Đại học Bách khoa - Đại học Đà Nẵng">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg">Khởi tạo trường &amp; Sinh liên kết kích hoạt</button>
+                    </form>
+
+                    <div id="init-result" class="alert alert-success hidden mt-4" style="flex-direction:column;">
+                        <strong>Khởi tạo không gian trường thành công!</strong>
+                        <div class="mt-1">Token kích hoạt: <code id="act-token"></code></div>
+                        <div class="mt-1" style="word-break:break-all;">Liên kết kích hoạt (24h): <a id="act-link" href="#" target="_blank" style="font-weight:700;"></a></div>
+                        <div class="flex-gap mt-2">
+                            <button type="button" class="btn btn-success btn-sm" id="btn-copy-init">Sao chép liên kết</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Cấp lại tài khoản QT -->
+            <section id="tab-reissue" class="tab-panel hidden">
+                <div class="card" style="max-width:640px;">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Cấp lại tài khoản Quản trị của trường</div>
+                            <div class="card-subtitle">Sử dụng khi Quản trị viên của trường mất hoàn toàn quyền truy cập. Các liên kết cũ sẽ bị vô hiệu hóa.</div>
+                        </div>
+                    </div>
+                    <form id="reissue-form">
+                        <div class="form-group">
+                            <label>Chọn trường cần cấp lại quyền quản trị</label>
+                            <select id="reissue-school" class="form-control" required></select>
+                        </div>
+                        <button type="submit" class="btn btn-warning">Sinh liên kết kích hoạt mới</button>
+                    </form>
+                    <div id="reissue-result" class="alert alert-info hidden mt-4" style="flex-direction:column;">
+                        <strong>Đã sinh liên kết kích hoạt mới!</strong>
+                        <div class="mt-1">Token: <code id="reissue-token"></code></div>
+                        <div class="mt-1" style="word-break:break-all;">Liên kết: <a id="reissue-link" href="#" target="_blank" style="font-weight:700;"></a></div>
+                        <button type="button" class="btn btn-primary btn-sm mt-2" id="btn-copy-reissue">Sao chép liên kết</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Đổi mật khẩu -->
+            <section id="tab-pass" class="tab-panel hidden">
+                <div class="card" style="max-width:500px;">
+                    <div class="card-header"><div class="card-title">Đổi mật khẩu Quản trị hệ thống</div></div>
+                    <form id="change-pass-form">
+                        <div class="form-group"><label>Mật khẩu hiện tại</label><input type="password" id="oldPass" class="form-control" required></div>
+                        <div class="form-group"><label>Mật khẩu mới</label><input type="password" id="newPass" class="form-control" required minlength="6"></div>
+                        <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+    initMobileSidebar();
+    const user = checkAuth('QUAN_TRI_HE_THONG');
+    if (user) {
+        document.getElementById('user-name').textContent = user.hoTen;
+        document.getElementById('u-avatar').textContent = initials(user.hoTen);
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.sidebar-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+        if (tabId === 'tab-overview' || tabId === 'tab-reissue') loadSchools();
+    }
+    document.querySelectorAll('.sidebar-nav button').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    async function loadSchools() {
+        const res = await apiGet('/admin/truong');
+        if (!res.success || !Array.isArray(res.data)) return;
+        const list = res.data;
+        document.getElementById('st-total').textContent = list.length;
+        const activeCount = list.filter(x => x.trangThaiAdmin === 'DANG_HOAT_DONG').length;
+        document.getElementById('st-active').textContent = activeCount;
+        document.getElementById('st-pending').textContent = list.length - activeCount;
+
+        const tbody = document.getElementById('schools-tbody');
+        const sel = document.getElementById('reissue-school');
+        tbody.innerHTML = '';
+        sel.innerHTML = '<option value="">-- Chọn trường --</option>';
+
+        list.forEach(t => {
+            sel.innerHTML += `<option value="${escHtml(t.maTruong)}">${escHtml(t.maTruong)} — ${escHtml(t.tenTruong)}</option>`;
+            const badge = t.trangThaiAdmin === 'DANG_HOAT_DONG'
+                ? '<span class="badge badge-success">Đang hoạt động</span>'
+                : '<span class="badge badge-warning">Chờ kích hoạt</span>';
+            const linkBtn = t.pendingLink
+                ? `<button class="btn btn-soft btn-sm" onclick="copyText('${escHtml(t.pendingLink)}', 'Đã sao chép link kích hoạt ${escHtml(t.maTruong)}')">Copy link kích hoạt</button>`
+                : '';
+            tbody.innerHTML += `<tr>
+                <td><span class="class-card-code">${escHtml(t.maTruong)}</span></td>
+                <td><strong>${escHtml(t.tenTruong)}</strong></td>
+                <td>${escHtml(t.emailKhoiPhuc || '—')}</td>
+                <td>${badge}</td>
+                <td>${formatDateTime(t.createdAt)}</td>
+                <td class="flex-gap">
+                    ${linkBtn}
+                    <button class="btn btn-outline btn-sm" onclick="quickReissue('${escHtml(t.maTruong)}')">Cấp lại QT</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    async function quickReissue(maTruong) {
+        const res = await apiPost(`/admin/cap-lai-quan-tri/${maTruong}`, {});
+        if (res.success && res.data) {
+            copyText(res.data.activationLink, `Đã cấp mới & sao chép link kích hoạt cho ${maTruong}`);
+            loadSchools();
+        } else showToast(res.message, 'error');
+    }
+
+    document.getElementById('init-school-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await apiPost('/admin/khoi-tao-truong', {
+            maTruong: document.getElementById('maTruong').value.trim().toUpperCase(),
+            tenTruong: document.getElementById('tenTruong').value.trim(),
+            emailKhoiPhuc: document.getElementById('emailKhoiPhuc').value.trim()
+        });
+        if (res.success && res.data) {
+            showToast('Khởi tạo trường thành công!', 'success');
+            const box = document.getElementById('init-result');
+            box.classList.remove('hidden');
+            document.getElementById('act-link').href = res.data.activationLink;
+            document.getElementById('act-link').textContent = res.data.activationLink;
+            document.getElementById('act-token').textContent = res.data.activationToken;
+            document.getElementById('btn-copy-init').onclick = () => copyText(res.data.activationLink);
+            e.target.reset();
+            loadSchools();
+        } else showToast(res.message || 'Không thể khởi tạo trường', 'error');
+    });
+
+    document.getElementById('reissue-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const maTruong = document.getElementById('reissue-school').value;
+        const res = await apiPost(`/admin/cap-lai-quan-tri/${maTruong}`, {});
+        if (res.success && res.data) {
+            showToast('Đã tạo liên kết kích hoạt mới!', 'success');
+            const box = document.getElementById('reissue-result');
+            box.classList.remove('hidden');
+            document.getElementById('reissue-link').href = res.data.activationLink;
+            document.getElementById('reissue-link').textContent = res.data.activationLink;
+            document.getElementById('reissue-token').textContent = res.data.activationToken;
+            document.getElementById('btn-copy-reissue').onclick = () => copyText(res.data.activationLink);
+            loadSchools();
+        } else showToast(res.message, 'error');
+    });
+
+    document.getElementById('change-pass-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await apiPost('/auth/change-password', {
+            matKhauCu: document.getElementById('oldPass').value,
+            matKhauMoi: document.getElementById('newPass').value
+        });
+        showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) e.target.reset();
+    });
+
+    loadSchools();
+</script>
+</body>
+</html>

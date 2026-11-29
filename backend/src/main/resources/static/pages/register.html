@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký Giảng viên — UniAttend</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="loading-overlay"></div>
+<div id="toast-container"></div>
+
+<div class="auth-shell">
+    <aside class="auth-showcase">
+        <div class="brand-mark">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12.5l10 5 10-5"/></svg>
+            </div>
+            <div class="brand-text"><strong>UniAttend</strong><span>Dành cho Giảng viên</span></div>
+        </div>
+        <div class="showcase-body">
+            <div class="showcase-pill">Tài khoản Giảng viên toàn hệ thống</div>
+            <h1>Một tài khoản duy nhất cho mọi trường bạn giảng dạy.</h1>
+            <p>Bạn có thể sử dụng email cá nhân thường dùng để đăng ký. Khi tạo lớp học phần, bạn chỉ cần chọn trường tương ứng từ danh sách các trường thành viên.</p>
+        </div>
+        <div class="showcase-footer"><span>Xác thực qua OTP một lần</span><span>UniAttend</span></div>
+    </aside>
+
+    <main class="auth-panel">
+        <div class="auth-box">
+            <div class="auth-box-header">
+                <h2>Đăng ký tài khoản Giảng viên</h2>
+                <p>Điền thông tin cá nhân và xác thực mã OTP để kích hoạt</p>
+            </div>
+
+            <form id="register-form">
+                <div class="form-group">
+                    <label>Họ và tên</label>
+                    <input type="text" id="hoTen" class="form-control" required placeholder="Ví dụ: TS. Nguyễn Văn Minh">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Giới tính</label>
+                        <select id="gioiTinh" class="form-control">
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ngày sinh</label>
+                        <input type="date" id="ngaySinh" class="form-control" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email đăng nhập <span class="label-hint">(mỗi email 1 tài khoản)</span></label>
+                    <input type="email" id="email" class="form-control" required placeholder="minh.nv@gmail.com">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Mật khẩu</label>
+                        <input type="password" id="matKhau" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+                    </div>
+                    <div class="form-group">
+                        <label>Xác nhận mật khẩu</label>
+                        <input type="password" id="xacNhan" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">Tiếp tục &amp; Nhận mã OTP</button>
+            </form>
+
+            <form id="otp-form" class="hidden">
+                <div class="alert alert-info" id="otp-box" style="flex-direction:column;"></div>
+                <div class="form-group">
+                    <label>Nhập mã OTP 6 chữ số</label>
+                    <input type="text" id="otp" class="form-control pin-input-big" maxlength="6" required placeholder="000000">
+                </div>
+                <button type="submit" class="btn btn-success btn-lg btn-block">Kích hoạt tài khoản</button>
+            </form>
+
+            <div style="margin-top:20px;text-align:center;font-size:0.86rem;">
+                <a href="/index.html" style="font-weight:600;">← Quay lại trang Đăng nhập</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+    let regEmail = '';
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mk = document.getElementById('matKhau').value;
+        if (mk !== document.getElementById('xacNhan').value) {
+            showToast('Mật khẩu xác nhận không khớp', 'error');
+            return;
+        }
+        regEmail = document.getElementById('email').value.trim();
+        const res = await apiPost('/auth/register', {
+            hoTen: document.getElementById('hoTen').value.trim(),
+            gioiTinh: document.getElementById('gioiTinh').value,
+            ngaySinh: document.getElementById('ngaySinh').value,
+            email: regEmail,
+            matKhau: mk
+        });
+        if (res.success && res.data) {
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('otp-form').classList.remove('hidden');
+            const box = document.getElementById('otp-box');
+            if (res.data.demoOtp) {
+                box.innerHTML = `<strong>Chế độ Demo (chưa bật SMTP):</strong>
+                    <span>Mã OTP gửi tới <b>${escHtml(regEmail)}</b> là: <code style="font-size:1.1rem;font-weight:800;">${res.data.demoOtp}</code></span>`;
+                document.getElementById('otp').value = res.data.demoOtp;
+            } else {
+                box.innerHTML = `<span>Đã gửi mã OTP tới hộp thư <b>${escHtml(regEmail)}</b>. Vui lòng kiểm tra email.</span>`;
+            }
+            showToast('Đã tạo mã OTP kích hoạt', 'success');
+        } else {
+            showToast(res.message || 'Đăng ký thất bại', 'error');
+        }
+    });
+
+    document.getElementById('otp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await apiPost('/auth/verify-otp', {
+            email: regEmail,
+            otp: document.getElementById('otp').value.trim()
+        });
+        if (res.success) {
+            showToast('Kích hoạt thành công! Đang chuyển tới đăng nhập...', 'success');
+            setTimeout(() => window.location.href = '/index.html', 1000);
+        } else {
+            showToast(res.message || 'Mã OTP không đúng', 'error');
+        }
+    });
+</script>
+</body>
+</html>

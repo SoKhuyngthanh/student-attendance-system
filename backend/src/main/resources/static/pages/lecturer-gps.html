@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chốt Tâm Điểm Phòng Học — UniAttend</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body style="background:linear-gradient(155deg,#070d19 0%,#172554 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+<div class="card" style="max-width:420px;width:100%;text-align:center;padding:30px 24px;">
+    <div class="brand-icon" style="margin:0 auto 14px;width:48px;height:48px;">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>
+    </div>
+    <h2 style="font-size:1.25rem;margin-bottom:6px;">Chốt tâm điểm GPS phòng học</h2>
+    <p class="text-muted mb-4">Đứng tại phòng học và bấm nút bên dưới để gửi tọa độ GPS thực tế của điện thoại về phiên điểm danh trên máy tính.</p>
+
+    <button id="btn-gps" class="btn btn-primary btn-lg btn-block" onclick="sendGPS()">Lấy &amp; Gửi tọa độ GPS hiện tại</button>
+    <div id="status" class="alert hidden mt-3" style="flex-direction:column;text-align:left;"></div>
+</div>
+
+<script>
+    const token = new URLSearchParams(window.location.search).get('token');
+    function sendGPS() {
+        const btn = document.getElementById('btn-gps');
+        const box = document.getElementById('status');
+        if (!token) {
+            box.className = 'alert alert-danger mt-3';
+            box.textContent = 'Liên kết không hợp lệ (thiếu mã phiên).';
+            return;
+        }
+        if (!navigator.geolocation) {
+            box.className = 'alert alert-danger mt-3';
+            box.textContent = 'Trình duyệt không hỗ trợ định vị GPS (cần mở qua HTTPS).';
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Đang thu tín hiệu vệ tinh GPS...';
+        navigator.geolocation.getCurrentPosition(async pos => {
+            try {
+                const res = await fetch(`/api/phien/chot-tam-diem-mobile/${encodeURIComponent(token)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    body: JSON.stringify({
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        accuracy: pos.coords.accuracy
+                    })
+                }).then(r => r.json());
+                btn.disabled = false;
+                btn.textContent = 'Cập nhật lại tọa độ GPS';
+                box.className = 'alert alert-success mt-3';
+                box.innerHTML = `<strong>Đã chốt tâm điểm thành công!</strong>
+                    <span>Tọa độ: <code>${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}</code> (±${Math.round(pos.coords.accuracy)}m)</span>
+                    <span>Bạn có thể nhìn lên màn hình máy tính để bấm Mở phiên.</span>`;
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = 'Thử lại';
+                box.className = 'alert alert-danger mt-3';
+                box.textContent = 'Lỗi kết nối tới máy chủ: ' + e.message;
+            }
+        }, err => {
+            btn.disabled = false;
+            btn.textContent = 'Thử lại';
+            box.className = 'alert alert-danger mt-3';
+            box.textContent = 'Không lấy được GPS: ' + err.message + '. Hãy cho phép quyền Vị trí trên trình duyệt.';
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
+</script>
+</body>
+</html>

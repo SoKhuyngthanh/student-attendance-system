@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Sinh viên — UniAttend</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="loading-overlay"></div>
+<div id="toast-container"></div>
+<div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand-mark">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12.5l10 5 10-5"/></svg>
+                </div>
+                <div class="brand-text"><strong>UniAttend</strong><span>Student Portal</span></div>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label">Chuyên cần sinh viên</div>
+        <ul class="sidebar-nav">
+            <li>
+                <button class="active" data-tab="tab-checkin">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+                    <span>Điểm danh buổi học</span>
+                </button>
+            </li>
+            <li>
+                <button data-tab="tab-classes">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    <span>Lớp học &amp; Lịch sử</span>
+                </button>
+            </li>
+            <li>
+                <button data-tab="tab-pass">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Đổi mật khẩu</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="avatar" id="u-avatar">SV</div>
+                <div class="user-card-info">
+                    <strong id="user-name">Sinh viên</strong>
+                    <span id="sv-meta">MSSV</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block mt-3" style="background:rgba(255,255,255,0.05);color:#cbd5e1;border-color:rgba(255,255,255,0.12);" onclick="logout()">Đăng xuất</button>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="mobile-menu-btn" class="mobile-menu-btn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                </button>
+                <div class="page-heading">
+                    <h1>Cổng Điểm danh Sinh viên</h1>
+                    <p>Quét Dynamic QR hoặc nhập mã PIN 6 chữ số hiển thị trên màn chiếu phòng học</p>
+                </div>
+            </div>
+            <span class="badge badge-info" id="sv-mssv-badge"></span>
+        </header>
+
+        <div class="content-body">
+            <div id="default-pass-alert" class="alert alert-warning hidden">
+                <span><strong>Bảo mật tài khoản:</strong> Bạn đang sử dụng mật khẩu mặc định do nhà trường cấp. Hãy đổi mật khẩu cá nhân ngay.</span>
+                <button class="btn btn-warning btn-sm" onclick="switchTab('tab-pass')">Đổi mật khẩu</button>
+            </div>
+
+            <!-- 1. ĐIỂM DANH -->
+            <section id="tab-checkin" class="tab-panel">
+                <div class="card" style="max-width:620px;margin:0 auto;">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Xác thực có mặt tại lớp</div>
+                            <div class="card-subtitle">Thiết bị và vị trí GPS được đối chiếu tự động trong 1 lần gửi</div>
+                        </div>
+                        <div class="seg-tabs">
+                            <button type="button" class="active" id="mode-pin-btn" onclick="setCheckinMode('PIN')">Mã PIN 6 số</button>
+                            <button type="button" id="mode-cam-btn" onclick="setCheckinMode('CAMERA')">Quét QR Camera</button>
+                        </div>
+                    </div>
+
+                    <!-- Trạng thái tín hiệu GPS & Thiết bị -->
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;background:var(--slate-50);border:1px solid var(--slate-200);border-radius:10px;margin-bottom:18px;font-size:0.82rem;">
+                        <div class="flex-gap">
+                            <span id="gps-indicator" class="badge badge-warning">Đang định vị GPS...</span>
+                            <span class="text-muted" id="ip-indicator"></span>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="acquireGPS(true)">Làm mới GPS</button>
+                    </div>
+
+                    <!-- Chế độ Quét Camera -->
+                    <div id="camera-panel" class="hidden mb-3">
+                        <div id="qr-reader" class="scanner-box"></div>
+                        <p class="text-muted mt-2" style="text-align:center;">Hướng camera vào mã Dynamic QR trên máy chiếu — hệ thống sẽ tự động gửi điểm danh ngay khi nhận diện.</p>
+                    </div>
+
+                    <!-- Chế độ Nhập PIN / Mã QR -->
+                    <form id="checkin-form">
+                        <div class="form-group" id="pin-input-group">
+                            <label id="code-label">Nhập mã PIN 6 chữ số trên màn chiếu</label>
+                            <input type="text" id="maXacThuc" inputmode="numeric" class="form-control pin-input-big" required placeholder="••••••">
+                        </div>
+
+                        <!-- Bộ công cụ giả lập kiểm thử cho buổi bảo vệ đồ án (thu gọn mặc định) -->
+                        <details class="advanced-box">
+                            <summary>Tùy chọn mô phỏng kịch bản kiểm thử (dành cho Demo bảo vệ đồ án)</summary>
+                            <div class="mt-3">
+                                <div class="text-muted mb-2">Device Fingerprint hiện tại: <code id="fp-view"></code>
+                                    <button type="button" class="btn btn-outline btn-sm" style="margin-left:6px;" onclick="simulateNewDevice()">Đổi mã thiết bị giả lập</button>
+                                </div>
+                                <div class="grid-2">
+                                    <div class="form-group mb-2"><label>Vĩ độ (Lat)</label><input type="number" step="any" id="svLat" class="form-control"></div>
+                                    <div class="form-group mb-2"><label>Kinh độ (Lng)</label><input type="number" step="any" id="svLng" class="form-control"></div>
+                                    <div class="form-group mb-2"><label>Sai số định vị (mét)</label><input type="number" step="any" id="svAcc" class="form-control" value="12"></div>
+                                    <div class="form-group mb-2"><label>Ghi đè IP (test mạng trường/4G)</label><input type="text" id="svIP" class="form-control" placeholder="Mặc định lấy IP thật"></div>
+                                </div>
+                                <div class="flex-gap mt-1" style="font-size:0.8rem;">
+                                    <label><input type="checkbox" id="chkDenyLoc"> Giả lập từ chối quyền vị trí</label>
+                                    <label><input type="checkbox" id="chkNoGps"> Giả lập mất tín hiệu GPS</label>
+                                </div>
+                            </div>
+                        </details>
+
+                        <button type="submit" id="btn-checkin" class="btn btn-primary btn-lg btn-block">Xác nhận Điểm danh</button>
+                    </form>
+
+                    <div id="checkin-result" class="alert hidden mt-4" style="flex-direction:column;"></div>
+                </div>
+            </section>
+
+            <!-- 2. LỚP HỌC CỦA TÔI & LỊCH SỬ -->
+            <section id="tab-classes" class="tab-panel hidden">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Tham gia lớp học phần bằng mã QR tĩnh</div>
+                            <div class="card-subtitle">Quét mã QR tĩnh của lớp để kiểm tra Whitelist, ghi danh và theo dõi lịch sử chuyên cần</div>
+                        </div>
+                        <button type="button" class="btn btn-soft btn-sm" onclick="toggleJoinCamera()">Quét QR tĩnh bằng Camera</button>
+                    </div>
+                    <div id="join-qr-reader" class="scanner-box hidden mb-3" style="max-width:420px;margin:0 auto 14px;"></div>
+                    <form id="join-class-form" class="flex-gap">
+                        <input type="text" id="staticQrInput" class="form-control" style="max-width:400px" required placeholder="Dán liên kết hoặc mã QR tĩnh của lớp (/class/...)">
+                        <button type="submit" class="btn btn-primary">Mở lớp học phần</button>
+                    </form>
+                </div>
+
+                <div id="sv-classes-grid" class="grid-auto mb-4"></div>
+
+                <div id="sv-history-card" class="card hidden">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title" id="sv-hist-title">Lịch sử chuyên cần chi tiết</div>
+                            <div class="card-subtitle">Cập nhật theo thời gian thực từ các phiên của lớp</div>
+                        </div>
+                        <span id="sv-hist-stats" class="badge badge-info"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Mã phiên</th><th>Thời điểm ghi nhận</th><th>Trạng thái</th><th>Cờ cảnh báo / Ghi chú</th></tr></thead>
+                            <tbody id="sv-hist-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. ĐỔI MẬT KHẨU -->
+            <section id="tab-pass" class="tab-panel hidden">
+                <div class="card" style="max-width:500px;">
+                    <div class="card-header"><div class="card-title">Đổi mật khẩu tài khoản Sinh viên</div></div>
+                    <form id="change-pass-form">
+                        <div class="form-group"><label>Mật khẩu hiện tại</label><input type="password" id="oldPass" class="form-control" required></div>
+                        <div class="form-group"><label>Mật khẩu mới</label><input type="password" id="newPass" class="form-control" required minlength="6"></div>
+                        <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="/vendor/html5-qrcode.min.js"></script>
+<script src="/js/api.js"></script>
+<script>
+    initMobileSidebar();
+    const user = checkAuth('SINH_VIEN');
+    let fp = getDeviceFingerprint();
+    let checkinScanner = null;
+    let joinScanner = null;
+    let checkinMode = 'PIN';
+
+    if (user) {
+        document.getElementById('user-name').textContent = user.hoTen;
+        document.getElementById('u-avatar').textContent = initials(user.hoTen);
+        document.getElementById('sv-meta').textContent = `${user.maSoSinhVien || ''} · ${user.maTruong}`;
+        document.getElementById('sv-mssv-badge').textContent = `${user.maSoSinhVien || ''} · ${user.maTruong}`;
+        document.getElementById('fp-view').textContent = fp;
+        if (user.coDungMatKhauMacDinh) {
+            document.getElementById('default-pass-alert').classList.remove('hidden');
+        }
+    }
+
+    function simulateNewDevice() {
+        fp = 'FP-SIM-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        document.getElementById('fp-view').textContent = fp;
+        showToast('Đã tạo mã Device Fingerprint tạm thời cho phiên kiểm thử này', 'info');
+    }
+
+    async function stopScanners() {
+        if (checkinScanner) { try { await checkinScanner.stop(); } catch {} checkinScanner = null; }
+        if (joinScanner) { try { await joinScanner.stop(); } catch {} joinScanner = null; }
+        document.getElementById('join-qr-reader').classList.add('hidden');
+    }
+
+    function switchTab(tabId) {
+        stopScanners();
+        document.querySelectorAll('.sidebar-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+        if (tabId === 'tab-classes') loadMyClasses();
+    }
+    document.querySelectorAll('.sidebar-nav button').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    function acquireGPS(notify = false) {
+        return new Promise(resolve => {
+            const ind = document.getElementById('gps-indicator');
+            if (!navigator.geolocation) {
+                ind.className = 'badge badge-danger';
+                ind.textContent = 'Thiết bị không hỗ trợ GPS';
+                resolve(false);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('svLat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('svLng').value = pos.coords.longitude.toFixed(6);
+                document.getElementById('svAcc').value = Math.round(pos.coords.accuracy);
+                ind.className = 'badge badge-success';
+                ind.textContent = `GPS sẵn sàng (±${Math.round(pos.coords.accuracy)}m)`;
+                if (notify) showToast('Đã cập nhật vị trí GPS chính xác', 'success');
+                resolve(true);
+            }, () => {
+                ind.className = 'badge badge-warning';
+                ind.textContent = 'Chưa cấp quyền vị trí GPS';
+                if (notify) showToast('Vui lòng cho phép trình duyệt truy cập Vị trí (cần HTTPS / localhost)', 'warning');
+                resolve(false);
+            }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+        });
+    }
+
+    async function loadClientInfo() {
+        const res = await apiGet('/auth/client-info', true);
+        if (res.success && res.data) {
+            document.getElementById('ip-indicator').textContent = `IP: ${res.data.clientIp}`;
+        }
+    }
+
+    async function setCheckinMode(mode) {
+        await stopScanners();
+        checkinMode = mode;
+        document.getElementById('mode-pin-btn').classList.toggle('active', mode === 'PIN');
+        document.getElementById('mode-cam-btn').classList.toggle('active', mode === 'CAMERA');
+        document.getElementById('camera-panel').classList.toggle('hidden', mode !== 'CAMERA');
+        document.getElementById('pin-input-group').classList.toggle('hidden', mode === 'CAMERA');
+        document.getElementById('btn-checkin').classList.toggle('hidden', mode === 'CAMERA');
+
+        if (mode === 'CAMERA') {
+            if (typeof Html5Qrcode === 'undefined') {
+                showToast('Không tải được thư viện Camera', 'error');
+                return;
+            }
+            checkinScanner = new Html5Qrcode('qr-reader');
+            try {
+                await checkinScanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 230, height: 230 } },
+                    async (decodedText) => {
+                        await stopScanners();
+                        setCheckinMode('PIN');
+                        const inp = document.getElementById('maXacThuc');
+                        inp.classList.remove('pin-input-big');
+                        inp.value = decodedText;
+                        submitAttendance(decodedText, 'QR_CODE');
+                    }
+                );
+            } catch (err) {
+                showToast('Không mở được Camera (cần chạy qua HTTPS/ngrok và cấp quyền Camera)', 'error');
+                setCheckinMode('PIN');
+            }
+        } else {
+            const inp = document.getElementById('maXacThuc');
+            inp.classList.add('pin-input-big');
+            inp.value = '';
+        }
+    }
+
+    async function submitAttendance(codeValue, explicitType = null) {
+        const deny = document.getElementById('chkDenyLoc').checked;
+        const noGps = document.getElementById('chkNoGps').checked;
+
+        if (!deny && !noGps && !document.getElementById('svLat').value) {
+            await acquireGPS(false);
+        }
+
+        const latVal = document.getElementById('svLat').value;
+        const lngVal = document.getElementById('svLng').value;
+        const code = codeValue.trim();
+        const loaiMa = explicitType || ((code.includes('|') || code.includes('checkinQr=')) ? 'QR_CODE' : 'PIN');
+
+        const btn = document.getElementById('btn-checkin');
+        btn.disabled = true;
+        btn.textContent = 'Đang đối chiếu 6 bước...';
+
+        const res = await apiPost('/phien/diem-danh', {
+            maXacThuc: code,
+            loaiMa,
+            deviceFingerprint: fp,
+            viDo: (deny || noGps || !latVal) ? null : parseFloat(latVal),
+            kinhDo: (deny || noGps || !lngVal) ? null : parseFloat(lngVal),
+            saiSoDinhVi: parseFloat(document.getElementById('svAcc').value) || null,
+            diaChiIP: document.getElementById('svIP').value.trim() || null,
+            tuChoiViTri: deny,
+            matGPS: noGps
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Xác nhận Điểm danh';
+
+        const box = document.getElementById('checkin-result');
+        box.classList.remove('hidden', 'alert-success', 'alert-info', 'alert-warning', 'alert-danger');
+
+        if (res.success && res.data) {
+            const kq = res.data.ketQua || '';
+            const cls = kq === 'Thành công' ? 'alert-success'
+                : (kq.includes('chờ đối chiếu') ? 'alert-info'
+                : (kq === 'Chờ duyệt' ? 'alert-warning' : 'alert-danger'));
+            box.classList.add(cls);
+            const detail = res.data.canhBao ? `Cờ cảnh báo: <b>${escHtml(res.data.canhBao)}</b>` : escHtml(res.data.lyDo || 'Đã ghi nhận vào phiên học.');
+            box.innerHTML = `<strong style="font-size:1rem;">Kết quả: ${escHtml(kq)}</strong><span class="mt-1">${detail}</span>`;
+        } else {
+            box.classList.add('alert-danger');
+            box.innerHTML = `<strong>Không thành công</strong><span>${escHtml(res.message || 'Yêu cầu bị từ chối')}</span>`;
+        }
+    }
+
+    document.getElementById('checkin-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitAttendance(document.getElementById('maXacThuc').value);
+    });
+
+    async function toggleJoinCamera() {
+        const box = document.getElementById('join-qr-reader');
+        if (!box.classList.contains('hidden')) {
+            await stopScanners();
+            return;
+        }
+        await stopScanners();
+        box.classList.remove('hidden');
+        joinScanner = new Html5Qrcode('join-qr-reader');
+        try {
+            await joinScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                async (decoded) => {
+                    await stopScanners();
+                    document.getElementById('staticQrInput').value = decoded;
+                    joinClassByQr(decoded);
+                }
+            );
+        } catch {
+            showToast('Không mở được Camera', 'error');
+            box.classList.add('hidden');
+        }
+    }
+
+    async function joinClassByQr(val) {
+        const res = await apiPost('/lop/truy-cap-qr', { maQRTinh: val.trim() });
+        if (res.success && res.data) {
+            showToast('Đã mở lớp học phần thành công!', 'success');
+            await loadMyClasses();
+            viewClassHistory(res.data.lop.id, res.data.lop.tenLop);
+        } else showToast(res.message || 'Không thể truy cập lớp', 'error');
+    }
+
+    document.getElementById('join-class-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        joinClassByQr(document.getElementById('staticQrInput').value);
+    });
+
+    async function loadMyClasses() {
+        const res = await apiGet('/lop/sinh-vien/ban-ghi-danh');
+        if (!res.success) return;
+        const grid = document.getElementById('sv-classes-grid');
+        grid.innerHTML = '';
+        if (!res.data.length) {
+            grid.innerHTML = `<div class="card" style="grid-column:1/-1;"><div class="empty-state">
+                <h4>Bạn chưa ghi danh lớp học phần nào</h4>
+                <p>Quét mã QR tĩnh của lớp hoặc điểm danh buổi đầu tiên để tự động liên kết với lớp học phần.</p>
+            </div></div>`;
+            return;
+        }
+        res.data.forEach(b => {
+            const c = b.lopHocPhan;
+            const div = document.createElement('div');
+            div.className = 'class-card';
+            div.onclick = () => viewClassHistory(c.id, c.tenLop);
+            div.innerHTML = `<div>
+                    <span class="class-card-code">${escHtml(c.maTruong)} · ${escHtml(c.maLop)}</span>
+                    <h3>${escHtml(c.tenLop)}</h3>
+                    <p class="text-muted mt-1">Học kỳ ${escHtml(c.hocKy)} · Niên khóa ${escHtml(c.nienKhoa)}</p>
+                </div>
+                <div class="class-card-meta">
+                    <span>Liên kết: ${formatDateTime(b.thoiDiemLienKet)}</span>
+                    <span style="color:var(--brand-600);font-weight:600;">Xem lịch sử →</span>
+                </div>`;
+            grid.appendChild(div);
+        });
+    }
+
+    async function viewClassHistory(lopId, tenLop) {
+        const res = await apiGet(`/phien/lich-su/${lopId}`);
+        if (!res.success) return;
+        const card = document.getElementById('sv-history-card');
+        card.classList.remove('hidden');
+        document.getElementById('sv-hist-title').textContent = `Lịch sử chuyên cần — ${tenLop}`;
+        const tbody = document.getElementById('sv-hist-tbody');
+        tbody.innerHTML = '';
+        let present = 0;
+        if (!res.data.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-muted">Chưa có bản ghi điểm danh nào trong lớp này.</td></tr>';
+        } else {
+            res.data.slice().reverse().forEach(r => {
+                if (r.trangThai === 'CO_MAT') present++;
+                const note = [r.loaiCanhBao, r.dauHieu].filter(Boolean).join(' · ') || '—';
+                tbody.innerHTML += `<tr>
+                    <td><strong>${escHtml(r.phienDiemDanh.maPhien)}</strong></td>
+                    <td>${formatDateTime(r.thoiDiemQuet)}</td>
+                    <td>${badgeTrangThaiBanGhi(r.trangThai)}</td>
+                    <td class="text-muted">${escHtml(note)}</td>
+                </tr>`;
+            });
+        }
+        const total = res.data.length;
+        const pct = total ? Math.round((present / total) * 100) : 0;
+        document.getElementById('sv-hist-stats').textContent = `Có mặt: ${present}/${total} buổi (${pct}%)`;
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('change-pass-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await apiPost('/auth/change-password', {
+            matKhauCu: document.getElementById('oldPass').value,
+            matKhauMoi: document.getElementById('newPass').value
+        });
+        showToast(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+            e.target.reset();
+            document.getElementById('default-pass-alert').classList.add('hidden');
+            user.coDungMatKhauMacDinh = false;
+            setUserInfo(user);
+        }
+    });
+
+    // Tự động xử lý khi Sinh viên mở từ Camera điện thoại quét QR (?checkinQr=... hoặc ?joinClass=...)
+    (async () => {
+        loadClientInfo();
+        await acquireGPS(false);
+        const qp = new URLSearchParams(window.location.search);
+        const autoQr = qp.get('checkinQr');
+        const autoClass = qp.get('joinClass');
+        if (autoQr) {
+            window.history.replaceState({}, '', '/pages/student.html');
+            const inp = document.getElementById('maXacThuc');
+            inp.classList.remove('pin-input-big');
+            inp.value = autoQr;
+            submitAttendance(autoQr, 'QR_CODE');
+        } else if (autoClass) {
+            window.history.replaceState({}, '', '/pages/student.html');
+            switchTab('tab-classes');
+            document.getElementById('staticQrInput').value = autoClass;
+            joinClassByQr(autoClass);
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Maven / Build outputs
+target/
+backend/target/
+*.jar
+*.war
+*.class
+
+# Local secrets & runtime data
+application-local.properties
+backend/application-local.properties
+data/
+backend/data/
+exports/
+backend/exports/
+*.mv.db
+*.trace.db
+*.log
+
+# IDEs & OS
+.chrome-prof/
+tempCodeRunnerFile*
+.idea/
+*.iml
+.settings/
+.classpath
+.project
+Thumbs.db
+.DS_Store

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập — UniAttend | Hệ thống Điểm danh Đại học</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="loading-overlay"></div>
+<div id="toast-container"></div>
+
+<div class="auth-shell">
+    <aside class="auth-showcase">
+        <div class="brand-mark">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12.5l10 5 10-5"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <strong>UniAttend</strong>
+                <span>Academic Attendance Platform</span>
+            </div>
+        </div>
+
+        <div class="showcase-body">
+            <div class="showcase-pill">Nền tảng điểm danh đa trường đại học</div>
+            <h1>Điểm danh chính xác bằng QR động, GPS &amp; chống gian lận thiết bị.</h1>
+            <p>Phân vùng dữ liệu độc lập cho từng trường đại học, tự động đối chiếu dải IP công cộng và phân tích tương quan cụm tọa độ khi kết thúc buổi học.</p>
+
+            <div class="feature-list">
+                <div class="feature-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <div>
+                        <strong>Định danh thiết bị gốc toàn hệ thống</strong>
+                        <span>Tự động gắn thiết bị ở lần điểm danh đầu tiên và phát hiện điểm danh hộ liên trường.</span>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>
+                    <div>
+                        <strong>Xác thực vị trí kép (GPS + Dải IP trường)</strong>
+                        <span>Kết hợp tâm điểm phòng học trên bản đồ số hoặc GPS điện thoại Giảng viên với thuật toán trung vị MAD.</span>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h3"/></svg>
+                    <div>
+                        <strong>Dynamic QR &amp; PIN 6 số theo thời gian thực</strong>
+                        <span>Mã xác thực làm mới định kỳ trên máy chiếu, xuất báo cáo Excel khớp mẫu nhà trường.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="showcase-footer">
+            <span>Hỗ trợ đa trường: UED · DTU · NEU</span>
+            <span>Phiên bản 1.0</span>
+        </div>
+    </aside>
+
+    <main class="auth-panel">
+        <div class="auth-box">
+            <div class="auth-box-header">
+                <h2>Đăng nhập hệ thống</h2>
+                <p>Chọn đúng vai trò của bạn để truy cập không gian làm việc</p>
+            </div>
+
+            <div class="role-switcher" role="tablist">
+                <button type="button" class="role-btn active" data-role="SINH_VIEN">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    <span>Sinh viên</span>
+                </button>
+                <button type="button" class="role-btn" data-role="GIANG_VIEN">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                    <span>Giảng viên</span>
+                </button>
+                <button type="button" class="role-btn" data-role="QUAN_TRI_VIEN">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+                    <span>Admin trường</span>
+                </button>
+                <button type="button" class="role-btn" data-role="QUAN_TRI_HE_THONG">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>QT Hệ thống</span>
+                </button>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group" id="school-group">
+                    <label for="maTruong">Trường đại học</label>
+                    <select id="maTruong" class="form-control">
+                        <option value="">-- Chọn trường của bạn --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tenDangNhap" id="username-label">Mã số sinh viên (MSSV)</label>
+                    <input type="text" id="tenDangNhap" class="form-control" required autocomplete="username" placeholder="Ví dụ: 3110102001">
+                </div>
+
+                <div class="form-group">
+                    <div class="flex-between mb-1">
+                        <label for="matKhau" style="margin:0">Mật khẩu</label>
+                        <a href="/pages/reset-password.html" id="forgot-link" style="font-size:0.8rem;font-weight:600;">Quên mật khẩu?</a>
+                    </div>
+                    <div class="input-wrap">
+                        <input type="password" id="matKhau" class="form-control" required autocomplete="current-password" placeholder="Nhập mật khẩu">
+                        <button type="button" class="input-action" onclick="togglePass()" title="Hiện/ẩn mật khẩu">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit" class="btn btn-primary btn-lg btn-block mt-3">Đăng nhập</button>
+            </form>
+
+            <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--slate-200);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:0.84rem;">
+                <span>Giảng viên mới? <a href="/pages/register.html" style="font-weight:600;">Đăng ký tài khoản</a></span>
+                <a href="/pages/activate.html" style="font-weight:600;">Kích hoạt Admin trường</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+    let currentRole = 'SINH_VIEN';
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnUrl = urlParams.get('returnUrl');
+
+    function togglePass() {
+        const inp = document.getElementById('matKhau');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function loadSchools() {
+        const res = await apiGet('/auth/truong', true);
+        if (res.success && Array.isArray(res.data)) {
+            const sel = document.getElementById('maTruong');
+            const savedSchool = localStorage.getItem('att_last_school') || '';
+            sel.innerHTML = '<option value="">-- Chọn trường của bạn --</option>';
+            res.data.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.maTruong;
+                opt.textContent = `${t.maTruong} — ${t.tenTruong}`;
+                if (t.maTruong === savedSchool) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+    }
+
+    document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentRole = btn.dataset.role;
+
+            const schoolGroup = document.getElementById('school-group');
+            const label = document.getElementById('username-label');
+            const input = document.getElementById('tenDangNhap');
+            const forgot = document.getElementById('forgot-link');
+
+            forgot.classList.toggle('hidden', currentRole === 'QUAN_TRI_HE_THONG');
+
+            if (currentRole === 'SINH_VIEN') {
+                schoolGroup.classList.remove('hidden');
+                label.textContent = 'Mã số sinh viên (MSSV)';
+                input.placeholder = 'Ví dụ: 3110102001';
+                input.value = '';
+            } else if (currentRole === 'GIANG_VIEN') {
+                schoolGroup.classList.add('hidden');
+                label.textContent = 'Email Giảng viên';
+                input.placeholder = 'giangvien@email.com';
+                input.value = '';
+            } else if (currentRole === 'QUAN_TRI_VIEN') {
+                schoolGroup.classList.remove('hidden');
+                label.textContent = 'Tài khoản Quản trị trường';
+                input.placeholder = 'admin';
+                input.value = 'admin';
+            } else {
+                schoolGroup.classList.add('hidden');
+                label.textContent = 'Tài khoản Quản trị hệ thống';
+                input.placeholder = 'sysadmin';
+                input.value = 'sysadmin';
+            }
+        });
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const maTruong = document.getElementById('maTruong').value;
+        const tenDangNhap = document.getElementById('tenDangNhap').value.trim();
+        const matKhau = document.getElementById('matKhau').value;
+
+        if ((currentRole === 'SINH_VIEN' || currentRole === 'QUAN_TRI_VIEN') && !maTruong) {
+            showToast('Vui lòng chọn trường đại học trước khi đăng nhập', 'warning');
+            return;
+        }
+        if (maTruong) localStorage.setItem('att_last_school', maTruong);
+
+        const btn = document.getElementById('btn-submit');
+        btn.disabled = true;
+        btn.textContent = 'Đang xác thực...';
+
+        const res = await apiPost('/auth/login', {
+            vaiTro: currentRole,
+            maTruong: (currentRole === 'SINH_VIEN' || currentRole === 'QUAN_TRI_VIEN') ? maTruong : null,
+            tenDangNhap,
+            matKhau
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Đăng nhập';
+
+        if (res.success && res.data) {
+            setToken(res.data.token);
+            setUserInfo(res.data);
+            showToast('Đăng nhập thành công!', 'success');
+            if (returnUrl && returnUrl.startsWith('/pages/')) {
+                window.location.href = returnUrl;
+            } else {
+                window.location.href = roleHome(res.data.vaiTro);
+            }
+        } else {
+            showToast(res.message || 'Thông tin đăng nhập không đúng', 'error');
+        }
+    });
+
+    loadSchools();
+</script>
+</body>
+</html>

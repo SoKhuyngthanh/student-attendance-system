@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kích hoạt Quản trị viên Trường — UniAttend</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="loading-overlay"></div>
+<div id="toast-container"></div>
+
+<div class="auth-shell">
+    <aside class="auth-showcase">
+        <div class="brand-mark">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3L2 8l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12.5l10 5 10-5"/></svg>
+            </div>
+            <div class="brand-text"><strong>UniAttend</strong><span>Khởi tạo Quản trị Trường</span></div>
+        </div>
+        <div class="showcase-body">
+            <div class="showcase-pill">Liên kết kích hoạt dùng một lần</div>
+            <h1>Thiết lập mật khẩu Quản trị viên cho trường của bạn.</h1>
+            <p>Hệ thống không sử dụng mật khẩu mặc định cho vai trò Quản trị viên trường. Sau khi kích hoạt thành công, liên kết này sẽ tự động hết hiệu lực.</p>
+        </div>
+        <div class="showcase-footer"><span>UED: activate-ued · DTU: activate-dtu · NEU: activate-neu</span></div>
+    </aside>
+
+    <main class="auth-panel">
+        <div class="auth-box">
+            <div class="auth-box-header">
+                <h2>Kích hoạt tài khoản Quản trị</h2>
+                <p>Nhập mã token kích hoạt và thiết lập mật khẩu quản trị</p>
+            </div>
+
+            <form id="activate-form">
+                <div class="form-group">
+                    <label>Token kích hoạt một lần</label>
+                    <input type="text" id="token" class="form-control" required placeholder="Ví dụ: activate-ued">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu quản trị mới</label>
+                    <input type="password" id="newPass" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+                </div>
+                <div class="form-group">
+                    <label>Xác nhận mật khẩu</label>
+                    <input type="password" id="confirmPass" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu">
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">Kích hoạt &amp; Lưu mật khẩu</button>
+            </form>
+
+            <div style="margin-top:20px;text-align:center;font-size:0.86rem;">
+                <a href="/index.html" style="font-weight:600;">← Quay lại trang Đăng nhập</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('token')) document.getElementById('token').value = params.get('token');
+
+    document.getElementById('activate-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const p1 = document.getElementById('newPass').value;
+        if (p1 !== document.getElementById('confirmPass').value) {
+            showToast('Mật khẩu xác nhận không khớp', 'error');
+            return;
+        }
+        const res = await apiPost('/auth/activate-admin', {
+            token: document.getElementById('token').value.trim(),
+            newPassword: p1
+        });
+        if (res.success) {
+            const school = res.data ? res.data.maTruong : '';
+            if (school) localStorage.setItem('att_last_school', school);
+            showToast(`Đã kích hoạt Admin trường ${school}! Đăng nhập với tên 'admin'`, 'success');
+            setTimeout(() => window.location.href = '/index.html', 1200);
+        } else {
+            showToast(res.message || 'Kích hoạt thất bại', 'error');
+        }
+    });
+</script>
+</body>
+</html>
